@@ -13,8 +13,8 @@ export default function PromoCodeForm({ onApply, rejected }) {
   }
 
   return (
-    <form className="mt-4" onSubmit={handleSubmit}>
-      <label htmlFor={inputId} className="sr-only">
+    <form onSubmit={handleSubmit}>
+      <label htmlFor={inputId} className="mb-1 block text-sm font-bold">
         Sooduskood
       </label>
       <div className="flex gap-2">
@@ -22,13 +22,14 @@ export default function PromoCodeForm({ onApply, rejected }) {
           id={inputId}
           value={code}
           onChange={e => setCode(e.target.value)}
-          placeholder="Sooduskood"
           autoComplete="off"
           aria-invalid={rejected}
           aria-describedby={rejected ? errorId : undefined}
-          className="flex-1 rounded border border-neutral-300 px-2 py-1.5 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand aria-invalid:border-red-600"
+          className="min-w-0 flex-1 rounded border border-neutral-400 px-2 py-1.5 shadow-inner focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand aria-invalid:border-red-600"
         />
-        <Button type="submit">Rakenda</Button>
+        <Button type="submit" className="rounded-lg px-3 shadow-sm">
+          Rakenda
+        </Button>
       </div>
       {/* The live region is always rendered so screen readers announce the message when it appears. */}
       <div id={errorId} aria-live="polite" className="mt-1 text-sm text-red-600">

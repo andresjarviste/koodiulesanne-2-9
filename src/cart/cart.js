@@ -55,6 +55,7 @@ export function cartReducer(cart, action) {
  */
 export function summarizeCart(cart) {
   const isEmpty = cart.lines.length === 0
+  const itemCount = cart.lines.reduce((sum, line) => sum + line.quantity, 0)
   const subtotalCents = cart.lines.reduce((sum, line) => sum + line.unitPriceCents * line.quantity, 0)
   const discountPercent = cart.appliedPromoCode ? PROMO_CODES[cart.appliedPromoCode] : 0
   const discountCents = Math.round((subtotalCents * discountPercent) / 100)
@@ -65,12 +66,14 @@ export function summarizeCart(cart) {
   return {
     lines: cart.lines,
     isEmpty,
+    itemCount,
     subtotalCents,
     discountPercent,
     discountCents,
     isShippingFree,
     shippingFeeCents,
     freeShippingThresholdCents: FREE_SHIPPING_THRESHOLD_CENTS,
+    amountToFreeShippingCents: Math.max(0, FREE_SHIPPING_THRESHOLD_CENTS - discountedSubtotalCents),
     totalCents: discountedSubtotalCents + shippingFeeCents,
     promoCodeRejected: cart.promoCodeRejected,
   }

@@ -31,10 +31,11 @@ A UX course team prototype: a single-page **shopping cart** ("Ostukorv") built w
     │   ├── cart.js     # Cart module: state, actions and every pricing rule (no React)
     │   └── cart.test.js
     └── components/
+        ├── SiteHeader.jsx    # Dark top bar with store name and item-count badge
         ├── Button.jsx        # Shared bordered button
-        ├── CartLine.jsx      # One Cart line: name, Unit price × Quantity, −/+, "Eemalda"
+        ├── CartLine.jsx      # One Cart line: image tile, name, Unit price, quantity pill, "Eemalda"
         ├── PromoCodeForm.jsx # Promo code input (owns the typed text) and "Vigane kood"
-        └── CartSummary.jsx   # Vahesumma / Soodustus / Tarne / Kokku and the free-shipping hint
+        └── CartSummary.jsx   # Free-shipping progress, totals, "Vormista tellimus" (prototype only)
 ```
 
 ## Runtime flow
@@ -56,7 +57,7 @@ index.html ──> src/main.jsx ──> index.css (Tailwind)
 |--------|---------|
 | `createCart(lines)` | Builds a Cart from starting Cart lines `{ id, name, unitPriceCents, quantity }`. |
 | `cartReducer(cart, action)` | Returns the next Cart. Actions: `changeQuantity { lineId, delta }` (a Quantity reaching 0 removes the line), `removeLine { lineId }`, `applyPromoCode { code }`. Unknown actions throw. |
-| `summarizeCart(cart)` | Everything the view shows, already decided: `lines`, `isEmpty`, `subtotalCents`, `discountPercent`, `discountCents`, `isShippingFree`, `shippingFeeCents`, `freeShippingThresholdCents`, `totalCents`, `promoCodeRejected`. |
+| `summarizeCart(cart)` | Everything the view shows, already decided: `lines`, `isEmpty`, `subtotalCents`, `discountPercent`, `discountCents`, `isShippingFree`, `shippingFeeCents`, `freeShippingThresholdCents`, `totalCents`, `promoCodeRejected`, `itemCount`, `amountToFreeShippingCents`. |
 | `formatEuro(cents)` | Display formatting in Estonian, e.g. `"12,30 €"` (`Intl.NumberFormat('et-EE')`). |
 
 Hidden inside: the promo code table (`TARTU10` → 10 %, `EESTIAI` → 20 %), the 3.99 € Shipping fee, the 50 € Free-shipping threshold, and Discount rounding to the nearest cent.
@@ -69,7 +70,11 @@ The view never computes money: components only format what `summarizeCart` retur
 
 ### UI structure
 
-Card titled "Ostukorv" containing: empty-cart message, one row per Cart line (name, Unit price × Quantity, −/+ buttons, "Eemalda"), promo code input with "Rakenda" button, and a summary (Vahesumma, Soodustus, Tarne, Kokku) followed by the hint "Tasuta tarne alates 50 €" (built from the threshold).
+A large-shop style cart layout (dark top bar, list left, summary right), with its own colours and no third-party branding:
+- `SiteHeader`: store name "Pood" (placeholder) and a badge with `itemCount`.
+- Left column: "Ostukorv" heading, empty-cart message, one `CartLine` per Cart line (letter tile in place of a product image, name, Unit price, −/+ quantity pill, "Eemalda" link), then "Vahesumma (N toodet)".
+- Right column (sticky on wide screens): `CartSummary` (free-shipping progress or "tasuta tarne" note, Vahesumma, Soodustus, Tarne, Kokku, the "Vormista tellimus" button, which only says checkout is not built yet) and `PromoCodeForm`.
+- Narrow screens stack the columns.
 
 ### Accessibility
 

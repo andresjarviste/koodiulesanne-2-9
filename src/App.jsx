@@ -1,8 +1,9 @@
 import { useEffect, useReducer, useRef } from 'react'
-import { cartReducer, createCart, summarizeCart } from './cart/cart.js'
+import { cartReducer, createCart, formatEuro, summarizeCart } from './cart/cart.js'
 import CartLine from './components/CartLine.jsx'
 import CartSummary from './components/CartSummary.jsx'
 import PromoCodeForm from './components/PromoCodeForm.jsx'
+import SiteHeader from './components/SiteHeader.jsx'
 
 const INITIAL_LINES = [
   { id: 1, name: 'Raamat: Puhas kood', unitPriceCents: 3250, quantity: 1 },
@@ -26,32 +27,56 @@ export default function App() {
   }, [lineCount])
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-neutral-100 p-4 font-[Arial,sans-serif]">
-      <div className="w-[420px] max-w-full rounded-lg bg-white p-6 shadow-md">
-        <h1 ref={headingRef} tabIndex={-1} className="mb-4 text-3xl font-bold text-brand focus:outline-none">
-          Ostukorv
-        </h1>
+    <div className="min-h-screen bg-neutral-200 font-[Arial,sans-serif] text-neutral-900">
+      <SiteHeader itemCount={summary.itemCount} />
 
-        <div role="status">{summary.isEmpty && <p>Ostukorv on tühi.</p>}</div>
+      <main className="mx-auto grid max-w-6xl items-start gap-5 p-4 md:grid-cols-[1fr_300px]">
+        <section className="bg-white p-5" aria-labelledby="cart-heading">
+          <h1 id="cart-heading" ref={headingRef} tabIndex={-1} className="text-3xl focus:outline-none">
+            Ostukorv
+          </h1>
 
-        <ul aria-label="Tooted ostukorvis">
-          {summary.lines.map(line => (
-            <CartLine
-              key={line.id}
-              line={line}
-              onChangeQuantity={delta => dispatch({ type: 'changeQuantity', lineId: line.id, delta })}
-              onRemove={() => dispatch({ type: 'removeLine', lineId: line.id })}
+          <div role="status">
+            {summary.isEmpty && <p className="py-6 text-neutral-600">Ostukorv on tühi.</p>}
+          </div>
+
+          {!summary.isEmpty && (
+            <p aria-hidden="true" className="border-b border-neutral-200 pb-1 text-right text-sm text-neutral-500">
+              Hind
+            </p>
+          )}
+
+          <ul aria-label="Tooted ostukorvis">
+            {summary.lines.map(line => (
+              <CartLine
+                key={line.id}
+                line={line}
+                onChangeQuantity={delta => dispatch({ type: 'changeQuantity', lineId: line.id, delta })}
+                onRemove={() => dispatch({ type: 'removeLine', lineId: line.id })}
+              />
+            ))}
+          </ul>
+
+          {!summary.isEmpty && (
+            <p className="pt-3 text-right text-lg">
+              Vahesumma ({summary.itemCount} toodet):{' '}
+              <span className="font-bold tabular-nums">{formatEuro(summary.subtotalCents)}</span>
+            </p>
+          )}
+        </section>
+
+        <aside className="space-y-5 md:sticky md:top-4" aria-label="Tellimuse kokkuvõte">
+          <div className="bg-white p-5">
+            <CartSummary summary={summary} />
+          </div>
+          <div className="bg-white p-5">
+            <PromoCodeForm
+              onApply={code => dispatch({ type: 'applyPromoCode', code })}
+              rejected={summary.promoCodeRejected}
             />
-          ))}
-        </ul>
-
-        <PromoCodeForm
-          onApply={code => dispatch({ type: 'applyPromoCode', code })}
-          rejected={summary.promoCodeRejected}
-        />
-
-        <CartSummary summary={summary} />
-      </div>
+          </div>
+        </aside>
+      </main>
     </div>
   )
 }

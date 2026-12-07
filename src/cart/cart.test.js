@@ -25,6 +25,10 @@ describe('Cart lines', () => {
     expect(summary.lines.map(line => line.id)).toEqual([3])
   })
 
+  test('itemCount sums the Quantities', () => {
+    expect(run([book, notebook, pencil]).itemCount).toBe(6)
+  })
+
   test('removing a Cart line', () => {
     const summary = run([book, notebook], { type: 'removeLine', lineId: 2 })
     expect(summary.lines.map(line => line.id)).toEqual([1])
@@ -143,6 +147,13 @@ describe('Shipping fee and Total', () => {
     expect(summary.shippingFeeCents).toBe(0)
     expect(summary.isShippingFree).toBe(false)
     expect(summary.totalCents).toBe(0)
+  })
+
+  test('amount still needed for free shipping uses the Discounted subtotal', () => {
+    expect(run([book]).amountToFreeShippingCents).toBe(5000 - 3250)
+    const line = { id: 9, name: 'X', unitPriceCents: 5500, quantity: 1 }
+    expect(run([line]).amountToFreeShippingCents).toBe(0)
+    expect(run([line], { type: 'applyPromoCode', code: 'EESTIAI' }).amountToFreeShippingCents).toBe(600)
   })
 
   test('the summary exposes the Free-shipping threshold', () => {
