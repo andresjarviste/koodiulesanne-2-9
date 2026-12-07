@@ -64,17 +64,28 @@ describe('Promo codes', () => {
     expect(summary.discountPercent).toBe(0)
   })
 
-  test('a rejected attempt removes the Applied promo code (current behaviour)', () => {
+  test('a rejected attempt keeps the Applied promo code', () => {
     const summary = run(
       [book],
       { type: 'applyPromoCode', code: 'TARTU10' },
-      { type: 'applyPromoCode', code: 'NOPE' },
+      { type: 'applyPromoCode', code: 'EESTAI' },
     )
-    expect(summary.discountPercent).toBe(0)
+    expect(summary.promoCodeRejected).toBe(true)
+    expect(summary.discountPercent).toBe(10)
   })
 
-  test('matching is case-sensitive (current behaviour)', () => {
-    expect(run([book], { type: 'applyPromoCode', code: 'tartu10' }).promoCodeRejected).toBe(true)
+  test('matching ignores letter case and surrounding spaces', () => {
+    const summary = run([book], { type: 'applyPromoCode', code: '  tartu10 ' })
+    expect(summary.promoCodeRejected).toBe(false)
+    expect(summary.discountPercent).toBe(10)
+  })
+
+  test('spaces inside a code are not ignored', () => {
+    expect(run([book], { type: 'applyPromoCode', code: 'TARTU 10' }).promoCodeRejected).toBe(true)
+  })
+
+  test('an empty code is rejected', () => {
+    expect(run([book], { type: 'applyPromoCode', code: '   ' }).promoCodeRejected).toBe(true)
   })
 
   test('the next valid attempt clears the rejection', () => {
@@ -100,15 +111,22 @@ describe('Shipping fee and Total', () => {
     expect(summary.totalCents).toBe(3250 + 399)
   })
 
-  test('above the threshold shipping is free', () => {
+  test('above the Free-shipping threshold shipping is free', () => {
     const line = { id: 9, name: 'X', unitPriceCents: 5001, quantity: 1 }
     const summary = run([line])
     expect(summary.isShippingFree).toBe(true)
     expect(summary.totalCents).toBe(5001)
   })
 
-  test('exactly at the threshold the fee is still charged (current behaviour)', () => {
+  test('exactly at the Free-shipping threshold shipping is free', () => {
     const line = { id: 9, name: 'X', unitPriceCents: 5000, quantity: 1 }
+    const summary = run([line])
+    expect(summary.isShippingFree).toBe(true)
+    expect(summary.totalCents).toBe(5000)
+  })
+
+  test('one cent below the Free-shipping threshold the fee is charged', () => {
+    const line = { id: 9, name: 'X', unitPriceCents: 4999, quantity: 1 }
     expect(run([line]).shippingFeeCents).toBe(399)
   })
 
@@ -136,7 +154,9 @@ test('unknown actions throw', () => {
   expect(() => cartReducer(createCart([]), { type: 'nope' })).toThrow('Unknown cart action')
 })
 
-test('formatEuro', () => {
-  expect(formatEuro(1230)).toBe('12.30 €')
-  expect(formatEuro(0)).toBe('0.00 €')
+test('formatEuro uses the Estonian format', () => {
+  const plain = cents => formatEuro(cents).replace(/\s/g, ' ')
+  expect(plain(1230)).toBe('12,30 €')
+  expect(plain(0)).toBe('0,00 €')
+  expect(plain(5)).toBe('0,05 €')
 })

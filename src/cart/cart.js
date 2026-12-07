@@ -5,6 +5,7 @@
 const PROMO_CODES = { TARTU10: 10, EESTIAI: 20 }
 const SHIPPING_FEE_CENTS = 399
 const FREE_SHIPPING_THRESHOLD_CENTS = 5000
+const euroFormat = new Intl.NumberFormat('et-EE', { style: 'currency', currency: 'EUR' })
 
 /**
  * Creates a Cart from its starting Cart lines.
@@ -23,7 +24,8 @@ export function createCart(lines) {
  * Actions:
  *   { type: 'changeQuantity', lineId, delta }  a Quantity reaching 0 removes the Cart line
  *   { type: 'removeLine', lineId }
- *   { type: 'applyPromoCode', code }
+ *   { type: 'applyPromoCode', code }  matched ignoring case and surrounding spaces;
+ *                                     a rejected code keeps the Applied promo code
  */
 export function cartReducer(cart, action) {
   switch (action.type) {
@@ -39,12 +41,9 @@ export function cartReducer(cart, action) {
     case 'removeLine':
       return { ...cart, lines: cart.lines.filter(line => line.id !== action.lineId) }
     case 'applyPromoCode': {
-      const valid = Object.hasOwn(PROMO_CODES, action.code)
-      return {
-        ...cart,
-        appliedPromoCode: valid ? action.code : null,
-        promoCodeRejected: !valid,
-      }
+      const code = String(action.code).trim().toUpperCase()
+      if (!Object.hasOwn(PROMO_CODES, code)) return { ...cart, promoCodeRejected: true }
+      return { ...cart, appliedPromoCode: code, promoCodeRejected: false }
     }
     default:
       throw new Error(`Unknown cart action: ${action.type}`)
@@ -60,7 +59,7 @@ export function summarizeCart(cart) {
   const discountPercent = cart.appliedPromoCode ? PROMO_CODES[cart.appliedPromoCode] : 0
   const discountCents = Math.round((subtotalCents * discountPercent) / 100)
   const discountedSubtotalCents = subtotalCents - discountCents
-  const isShippingFree = !isEmpty && discountedSubtotalCents > FREE_SHIPPING_THRESHOLD_CENTS
+  const isShippingFree = !isEmpty && discountedSubtotalCents >= FREE_SHIPPING_THRESHOLD_CENTS
   const shippingFeeCents = isEmpty || isShippingFree ? 0 : SHIPPING_FEE_CENTS
 
   return {
@@ -77,7 +76,7 @@ export function summarizeCart(cart) {
   }
 }
 
-/** Formats cents as euros for display, e.g. 1230 → "12.30 €". */
+/** Formats cents as euros in Estonian, e.g. 1230 → "12,30 €". */
 export function formatEuro(cents) {
-  return `${(cents / 100).toFixed(2)} €`
+  return euroFormat.format(cents / 100)
 }
