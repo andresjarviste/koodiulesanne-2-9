@@ -4,11 +4,14 @@ import CartLine from './components/CartLine.jsx'
 import CartSummary from './components/CartSummary.jsx'
 import PromoCodeForm from './components/PromoCodeForm.jsx'
 import SiteHeader from './components/SiteHeader.jsx'
+import bookImage from './assets/products/book.svg'
+import notebookImage from './assets/products/notebook.svg'
+import pencilImage from './assets/products/pencil.svg'
 
 const INITIAL_LINES = [
-  { id: 1, name: 'Raamat: Puhas kood', unitPriceCents: 3250, quantity: 1, vatRatePercent: 9 },
-  { id: 2, name: 'Märkmik', unitPriceCents: 690, quantity: 2, vatRatePercent: 24 },
-  { id: 3, name: 'Pliiats', unitPriceCents: 120, quantity: 3, vatRatePercent: 24 },
+  { id: 1, name: 'Raamat: Puhas kood', unitPriceCents: 3250, quantity: 1, vatRatePercent: 9, imageUrl: bookImage },
+  { id: 2, name: 'Märkmik', unitPriceCents: 690, quantity: 2, vatRatePercent: 24, imageUrl: notebookImage },
+  { id: 3, name: 'Pliiats', unitPriceCents: 120, quantity: 3, vatRatePercent: 24, imageUrl: pencilImage },
 ]
 
 export default function App() {

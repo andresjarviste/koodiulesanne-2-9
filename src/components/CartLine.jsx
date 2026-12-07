@@ -6,13 +6,17 @@ const stepButton =
 export default function CartLine({ line, onChangeQuantity, onRemove }) {
   return (
     <li className="flex gap-4 border-b border-neutral-200 py-4">
-      {/* No product images yet: a neutral tile with the first letter stands in. */}
-      <div
-        aria-hidden="true"
-        className="flex h-24 w-24 shrink-0 items-center justify-center rounded bg-neutral-100 text-3xl font-bold text-neutral-400"
-      >
-        {line.name.charAt(0)}
-      </div>
+      {/* The name is right next to the image, so the image is decorative (alt=""). */}
+      {line.imageUrl ? (
+        <img src={line.imageUrl} alt="" className="h-24 w-24 shrink-0 rounded object-cover" />
+      ) : (
+        <div
+          aria-hidden="true"
+          className="flex h-24 w-24 shrink-0 items-center justify-center rounded bg-neutral-100 text-3xl font-bold text-neutral-400"
+        >
+          {line.name.charAt(0)}
+        </div>
+      )}
 
       <div className="flex flex-1 flex-col gap-2">
         <div className="flex items-start justify-between gap-4">

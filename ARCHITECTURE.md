@@ -27,6 +27,7 @@ A UX course team prototype: a single-page **shopping cart** ("Ostukorv") built w
     ├── main.jsx        # Entry: createRoot → <StrictMode><App/></StrictMode>, imports index.css
     ├── index.css       # Tailwind import with explicit @source paths; @theme brand colour
     ├── App.jsx         # Starting Cart lines, useReducer, page layout
+    ├── assets/products/ # Product images (original SVG illustrations: book, notebook, pencil)
     ├── cart/
     │   ├── cart.js     # Cart module: state, actions and every pricing rule (no React)
     │   └── cart.test.js
@@ -73,7 +74,7 @@ The view never computes money: components only format what `summarizeCart` retur
 
 A large-shop style cart layout (dark top bar, list left, summary right), with its own colours and no third-party branding:
 - `SiteHeader`: store name "Pood" (placeholder) and a badge with `itemCount`.
-- Left column: "Ostukorv" heading, empty-cart message, one `CartLine` per Cart line (letter tile in place of a product image, name, Unit price, −/+ quantity pill, "Eemalda" link), then "Vahesumma (N toodet)".
+- Left column: "Ostukorv" heading, empty-cart message, one `CartLine` per Cart line (product image from the line's optional `imageUrl`, else a letter tile; name, Unit price, −/+ quantity pill, "Eemalda" link), then "Vahesumma (N toodet)".
 - Right column (sticky on wide screens): `CartSummary` (free-shipping progress or "tasuta tarne" note, Vahesumma, Soodustus, Tarne, Summa käibemaksuta, one Käibemaks row per VAT rate, Kokku, the "Vormista tellimus" button, which only says checkout is not built yet) and `PromoCodeForm`.
 - Narrow screens stack the columns.
 
