@@ -71,6 +71,14 @@ The view never computes money: components only format what `summarizeCart` retur
 
 Card titled "Ostukorv" containing: empty-cart message, one row per Cart line (name, Unit price × Quantity, −/+ buttons, "Eemalda"), promo code input with "Rakenda" button, and a summary (Vahesumma, Soodustus, Tarne, Kokku) followed by the hint "Tasuta tarne alates 50 €" (built from the threshold).
 
+### Accessibility
+
+- `index.html` has `lang="et"` and the title "Ostukorv".
+- Cart lines are a labelled `<ul>`; the −/+/"Eemalda" buttons have `aria-label`s that name the product, and the Quantity is a live region.
+- The promo code field has a visually hidden `<label>`, sits in a `<form>` (Enter applies the code), and gets `aria-invalid` plus `aria-describedby` when rejected; "Vigane kood" is in an always-present `aria-live` region.
+- When a Cart line disappears and takes the focused button with it, `App` moves focus to the heading (`tabIndex=-1`).
+- Buttons and the input show a brand-coloured `focus-visible` outline.
+
 ## Platform integration (UX Bolt)
 
 - The dev server runs with hot reload outside this project's control. Do not start it.
@@ -87,5 +95,3 @@ These are observations about the current code, not decisions.
 
 1. **Promo codes are client-side**: valid codes are visible in the JS bundle. This is acceptable for a prototype only.
 2. **No persistence**: the cart resets on reload. Store it in `localStorage` if the cart should survive a reload.
-3. **Accessibility**: the −/+ buttons have no accessible labels, the promo input has only a placeholder (no `<label>`), and the error message is not announced (`aria-live`).
-4. **Locale**: `index.html` has `lang="en"` and title "My prototype", while the UI is Estonian (`lang="et"` would be correct).
