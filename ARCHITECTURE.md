@@ -25,12 +25,16 @@ A UX course team prototype: a single-page **shopping cart** ("Ostukorv") built w
 ├── GLOSSARY.md         # Domain terms (Cart, Cart line, Promo code, Free-shipping threshold, ...)
 └── src/
     ├── main.jsx        # Entry: createRoot → <StrictMode><App/></StrictMode>, imports index.css
-    ├── index.css       # Tailwind import with explicit @source paths
-    ├── App.jsx         # UI only: starting Cart lines, useReducer, promo code input text, JSX
+    ├── index.css       # Tailwind import with explicit @source paths; @theme brand colour
+    ├── App.jsx         # Starting Cart lines, useReducer, page layout
     ├── cart/
     │   ├── cart.js     # Cart module: state, actions and every pricing rule (no React)
     │   └── cart.test.js
-    └── components/     # Empty (.gitkeep) — intended home for extracted components
+    └── components/
+        ├── Button.jsx        # Shared bordered button
+        ├── CartLine.jsx      # One Cart line: name, Unit price × Quantity, −/+, "Eemalda"
+        ├── PromoCodeForm.jsx # Promo code input (owns the typed text) and "Vigane kood"
+        └── CartSummary.jsx   # Vahesumma / Soodustus / Tarne / Kokku and the free-shipping hint
 ```
 
 ## Runtime flow
@@ -41,7 +45,7 @@ index.html ──> src/main.jsx ──> index.css (Tailwind)
                      └──> <App/>  (src/App.jsx)
                              ├─ useReducer(cartReducer, INITIAL_LINES, createCart)
                              ├─ summarizeCart(cart) on every render
-                             └─ JSX renders the summary, dispatches actions
+                             └─ CartLine × n, PromoCodeForm, CartSummary (render the summary, dispatch actions)
 ```
 
 ## The Cart module
@@ -61,7 +65,7 @@ Rules:
 - promo codes match ignoring letter case and surrounding spaces; at most one Applied promo code, a new valid code replaces it, a rejected code keeps it and sets `promoCodeRejected` until the next valid attempt;
 - shipping is free when the Discounted subtotal is 50 € or more; an empty Cart has no Shipping fee.
 
-`App` keeps only view state: the text typed into the promo code input.
+The view never computes money: components only format what `summarizeCart` returns. The only view state is the text typed into the promo code input, kept in `PromoCodeForm`.
 
 ### UI structure
 
@@ -81,9 +85,7 @@ Full rules are in [AGENTS.md](AGENTS.md).
 
 These are observations about the current code, not decisions.
 
-1. **Styling convention mismatch**: the project rules call for Tailwind classes, but `App.jsx` uses inline `style={{...}}` objects throughout. Tailwind is set up but unused.
-2. **Markup in one component**: the logic is in the Cart module, but all markup is still in `App.jsx` and `src/components/` is empty. Possible view pieces: `CartLine`, `PromoCodeForm`, `CartSummary`.
-3. **Promo codes are client-side**: valid codes are visible in the JS bundle. This is acceptable for a prototype only.
-4. **No persistence**: the cart resets on reload. Store it in `localStorage` if the cart should survive a reload.
-5. **Accessibility**: the −/+ buttons have no accessible labels, the promo input has only a placeholder (no `<label>`), and the error message is not announced (`aria-live`).
-6. **Locale**: `index.html` has `lang="en"` and title "My prototype", while the UI is Estonian (`lang="et"` would be correct).
+1. **Promo codes are client-side**: valid codes are visible in the JS bundle. This is acceptable for a prototype only.
+2. **No persistence**: the cart resets on reload. Store it in `localStorage` if the cart should survive a reload.
+3. **Accessibility**: the −/+ buttons have no accessible labels, the promo input has only a placeholder (no `<label>`), and the error message is not announced (`aria-live`).
+4. **Locale**: `index.html` has `lang="en"` and title "My prototype", while the UI is Estonian (`lang="et"` would be correct).
