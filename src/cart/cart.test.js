@@ -161,6 +161,65 @@ describe('Shipping fee and Total', () => {
   })
 })
 
+describe('VAT', () => {
+  const book9 = { id: 1, name: 'Raamat', unitPriceCents: 10900, quantity: 1, vatRatePercent: 9 }
+  const pencil24 = { id: 2, name: 'Pliiats', unitPriceCents: 1240, quantity: 1, vatRatePercent: 24 }
+
+  test('Cart lines without a rate use the standard 24 %', () => {
+    const line = { id: 9, name: 'X', unitPriceCents: 6200, quantity: 1 }
+    const summary = run([line])
+    expect(summary.vatBreakdown).toEqual([{ ratePercent: 24, grossCents: 6200, vatCents: 1200, netCents: 5000 }])
+    expect(summary.netTotalCents).toBe(5000)
+  })
+
+  test('VAT is shown per rate, highest rate first', () => {
+    const summary = run([book9, pencil24])
+    expect(summary.vatBreakdown.map(g => [g.ratePercent, g.vatCents])).toEqual([
+      [24, 240],
+      [9, 900],
+    ])
+    expect(summary.vatCents).toBe(1140)
+    expect(summary.netTotalCents).toBe(12140 - 1140)
+  })
+
+  test('the Discount is shared between rates in proportion to their Subtotal', () => {
+    const summary = run([book9, pencil24], { type: 'applyPromoCode', code: 'TARTU10' })
+    expect(summary.discountCents).toBe(1214)
+    expect(summary.vatBreakdown.map(g => [g.ratePercent, g.grossCents, g.vatCents])).toEqual([
+      [24, 1116, 216],
+      [9, 9810, 810],
+    ])
+  })
+
+  test('the Shipping fee is taxed at the standard rate', () => {
+    const book = { id: 1, name: 'Raamat', unitPriceCents: 1090, quantity: 1, vatRatePercent: 9 }
+    const summary = run([book])
+    expect(summary.vatBreakdown.map(g => [g.ratePercent, g.grossCents, g.vatCents])).toEqual([
+      [24, 399, 77],
+      [9, 1090, 90],
+    ])
+  })
+
+  test('net plus VAT always equals the Total', () => {
+    const carts = [
+      run([book, notebook, pencil]),
+      run([book, notebook, pencil], { type: 'applyPromoCode', code: 'EESTIAI' }),
+      run([book9, pencil24, notebook], { type: 'applyPromoCode', code: 'TARTU10' }),
+    ]
+    for (const summary of carts) {
+      const parts = summary.vatBreakdown.reduce((sum, g) => sum + g.netCents + g.vatCents, 0)
+      expect(parts).toBe(summary.totalCents)
+      expect(summary.netTotalCents + summary.vatCents).toBe(summary.totalCents)
+    }
+  })
+
+  test('an empty Cart has no VAT', () => {
+    const summary = run([book], { type: 'removeLine', lineId: 1 })
+    expect(summary.vatBreakdown).toEqual([])
+    expect(summary.vatCents).toBe(0)
+  })
+})
+
 test('unknown actions throw', () => {
   expect(() => cartReducer(createCart([]), { type: 'nope' })).toThrow('Unknown cart action')
 })

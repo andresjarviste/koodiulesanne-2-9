@@ -6,9 +6,9 @@ import PromoCodeForm from './components/PromoCodeForm.jsx'
 import SiteHeader from './components/SiteHeader.jsx'
 
 const INITIAL_LINES = [
-  { id: 1, name: 'Raamat: Puhas kood', unitPriceCents: 3250, quantity: 1 },
-  { id: 2, name: 'Märkmik', unitPriceCents: 690, quantity: 2 },
-  { id: 3, name: 'Pliiats', unitPriceCents: 120, quantity: 3 },
+  { id: 1, name: 'Raamat: Puhas kood', unitPriceCents: 3250, quantity: 1, vatRatePercent: 9 },
+  { id: 2, name: 'Märkmik', unitPriceCents: 690, quantity: 2, vatRatePercent: 24 },
+  { id: 3, name: 'Pliiats', unitPriceCents: 120, quantity: 3, vatRatePercent: 24 },
 ]
 
 export default function App() {

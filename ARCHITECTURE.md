@@ -55,16 +55,17 @@ index.html ──> src/main.jsx ──> index.css (Tailwind)
 
 | Export | Purpose |
 |--------|---------|
-| `createCart(lines)` | Builds a Cart from starting Cart lines `{ id, name, unitPriceCents, quantity }`. |
+| `createCart(lines)` | Builds a Cart from starting Cart lines `{ id, name, unitPriceCents, quantity, vatRatePercent? }` (Unit prices include VAT; the rate defaults to 24 %). |
 | `cartReducer(cart, action)` | Returns the next Cart. Actions: `changeQuantity { lineId, delta }` (a Quantity reaching 0 removes the line), `removeLine { lineId }`, `applyPromoCode { code }`. Unknown actions throw. |
-| `summarizeCart(cart)` | Everything the view shows, already decided: `lines`, `isEmpty`, `subtotalCents`, `discountPercent`, `discountCents`, `isShippingFree`, `shippingFeeCents`, `freeShippingThresholdCents`, `totalCents`, `promoCodeRejected`, `itemCount`, `amountToFreeShippingCents`. |
+| `summarizeCart(cart)` | Everything the view shows, already decided: `lines`, `isEmpty`, `subtotalCents`, `discountPercent`, `discountCents`, `isShippingFree`, `shippingFeeCents`, `freeShippingThresholdCents`, `totalCents`, `promoCodeRejected`, `itemCount`, `amountToFreeShippingCents`, `netTotalCents`, `vatCents`, `vatBreakdown` (`[{ ratePercent, grossCents, vatCents, netCents }]`, highest rate first). |
 | `formatEuro(cents)` | Display formatting in Estonian, e.g. `"12,30 €"` (`Intl.NumberFormat('et-EE')`). |
 
 Hidden inside: the promo code table (`TARTU10` → 10 %, `EESTIAI` → 20 %), the 3.99 € Shipping fee, the 50 € Free-shipping threshold, and Discount rounding to the nearest cent.
 
 Rules:
 - promo codes match ignoring letter case and surrounding spaces; at most one Applied promo code, a new valid code replaces it, a rejected code keeps it and sets `promoCodeRejected` until the next valid attempt;
-- shipping is free when the Discounted subtotal is 50 € or more; an empty Cart has no Shipping fee.
+- shipping is free when the Discounted subtotal is 50 € or more; an empty Cart has no Shipping fee;
+- VAT is extracted from VAT-inclusive amounts per VAT rate (`gross × r / (100 + r)`, rounded per rate). The Discount is shared between rates in proportion to their Subtotal (rounding remainder to the largest share); the Shipping fee is taxed at the standard 24 %. Net total + VAT always equals the Total. Rates: 24 % standard (since 1 July 2025), 9 % books — set per Cart line in `App.jsx`. The shipping-rate and discount-split rules are assumptions to confirm with an accountant.
 
 The view never computes money: components only format what `summarizeCart` returns. The only view state is the text typed into the promo code input, kept in `PromoCodeForm`.
 
@@ -73,7 +74,7 @@ The view never computes money: components only format what `summarizeCart` retur
 A large-shop style cart layout (dark top bar, list left, summary right), with its own colours and no third-party branding:
 - `SiteHeader`: store name "Pood" (placeholder) and a badge with `itemCount`.
 - Left column: "Ostukorv" heading, empty-cart message, one `CartLine` per Cart line (letter tile in place of a product image, name, Unit price, −/+ quantity pill, "Eemalda" link), then "Vahesumma (N toodet)".
-- Right column (sticky on wide screens): `CartSummary` (free-shipping progress or "tasuta tarne" note, Vahesumma, Soodustus, Tarne, Kokku, the "Vormista tellimus" button, which only says checkout is not built yet) and `PromoCodeForm`.
+- Right column (sticky on wide screens): `CartSummary` (free-shipping progress or "tasuta tarne" note, Vahesumma, Soodustus, Tarne, Summa käibemaksuta, one Käibemaks row per VAT rate, Kokku, the "Vormista tellimus" button, which only says checkout is not built yet) and `PromoCodeForm`.
 - Narrow screens stack the columns.
 
 ### Accessibility

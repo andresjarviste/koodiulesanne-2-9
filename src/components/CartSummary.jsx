@@ -49,6 +49,19 @@ export default function CartSummary({ summary }) {
           <Row label="Tarne" value={summary.isShippingFree ? 'Tasuta' : formatEuro(summary.shippingFeeCents)} />
         )}
         <Row
+          label="Summa käibemaksuta"
+          value={formatEuro(summary.netTotalCents)}
+          className="border-t border-neutral-200 pt-2 text-neutral-600"
+        />
+        {summary.vatBreakdown.map(group => (
+          <Row
+            key={group.ratePercent}
+            label={`Käibemaks ${group.ratePercent}%`}
+            value={formatEuro(group.vatCents)}
+            className="text-neutral-600"
+          />
+        ))}
+        <Row
           label="Kokku"
           value={formatEuro(summary.totalCents)}
           className="border-t border-neutral-200 pt-2 text-xl font-bold"
