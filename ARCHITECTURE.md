@@ -11,7 +11,8 @@ A UX course team prototype: a single-page **shopping cart** ("Ostukorv") built w
 | Styling    | Tailwind CSS v4 via `@tailwindcss/vite`  | [src/index.css](src/index.css)         |
 | Language   | Plain JavaScript (JSX), ES modules — no TypeScript | —                            |
 | Backend    | None. UX Bolt shared SQLite DB available via `/db/<project-id>/...` but **not used yet** (no `db/schema.json`) | [AGENTS.md](AGENTS.md) |
-| Tests/lint | None configured                          | —                                      |
+| Tests      | Vitest (`npm test`), Cart module only    | [src/cart/cart.test.js](src/cart/cart.test.js) |
+| Lint       | None configured                          | —                                      |
 
 ## Directory layout
 
@@ -19,12 +20,16 @@ A UX course team prototype: a single-page **shopping cart** ("Ostukorv") built w
 .
 ├── index.html          # HTML shell, <div id="root">, loads /src/main.jsx
 ├── vite.config.js      # react() + tailwindcss() plugins; server open to any host (UX Bolt preview)
-├── package.json        # scripts: dev, build, preview
+├── package.json        # scripts: dev, build, preview, test
 ├── AGENTS.md           # Rules for AI agents / UX Bolt platform (DB, schedules, publishing)
+├── GLOSSARY.md         # Domain terms (Cart, Cart line, Promo code, Free-shipping threshold, ...)
 └── src/
     ├── main.jsx        # Entry: createRoot → <StrictMode><App/></StrictMode>, imports index.css
     ├── index.css       # Tailwind import with explicit @source paths
-    ├── App.jsx         # The whole app: cart state, pricing logic and UI
+    ├── App.jsx         # UI only: starting Cart lines, useReducer, promo code input text, JSX
+    ├── cart/
+    │   ├── cart.js     # Cart module: state, actions and every pricing rule (no React)
+    │   └── cart.test.js
     └── components/     # Empty (.gitkeep) — intended home for extracted components
 ```
 
@@ -34,44 +39,33 @@ A UX course team prototype: a single-page **shopping cart** ("Ostukorv") built w
 index.html ──> src/main.jsx ──> index.css (Tailwind)
                      │
                      └──> <App/>  (src/App.jsx)
-                             ├─ state (useState)
-                             ├─ derived totals (computed on every render)
-                             └─ JSX (cart rows, promo code form, summary)
+                             ├─ useReducer(cartReducer, INITIAL_LINES, createCart)
+                             ├─ summarizeCart(cart) on every render
+                             └─ JSX renders the summary, dispatches actions
 ```
 
-## The `App` component
+## The Cart module
 
-Everything lives in one component, [src/App.jsx](src/App.jsx).
+[src/cart/cart.js](src/cart/cart.js) is plain JavaScript with no React. `App` and the tests use the same interface. All amounts are integer cents.
 
-### State
+| Export | Purpose |
+|--------|---------|
+| `createCart(lines)` | Builds a Cart from starting Cart lines `{ id, name, unitPriceCents, quantity }`. |
+| `cartReducer(cart, action)` | Returns the next Cart. Actions: `changeQuantity { lineId, delta }` (a Quantity reaching 0 removes the line), `removeLine { lineId }`, `applyPromoCode { code }`. Unknown actions throw. |
+| `summarizeCart(cart)` | Everything the view shows, already decided: `lines`, `isEmpty`, `subtotalCents`, `discountPercent`, `discountCents`, `isShippingFree`, `shippingFeeCents`, `freeShippingThresholdCents`, `totalCents`, `promoCodeRejected`. |
+| `formatEuro(cents)` | Display formatting, e.g. `"12.30 €"`. |
 
-| State   | Meaning                                    | Initial value |
-|---------|--------------------------------------------|---------------|
-| `items` | Cart lines `{ id, name, price, q }`        | 3 hard-coded products |
-| `code`  | Promo code input text                       | `''`          |
-| `d`     | Active discount percent                     | `0`           |
-| `err`   | Whether the last promo code was invalid     | `false`       |
+Hidden inside: the promo code table (`TARTU10` → 10 %, `EESTIAI` → 20 %), the 3.99 € Shipping fee, the 50 € Free-shipping threshold, and Discount rounding to the nearest cent.
 
-State is in memory only: a page reload resets the cart. Nothing is saved to `localStorage` or the database.
+Current rules (kept from the original code; changes are planned, see gap 3):
+- a rejected promo code also removes the Applied promo code, and matching is case-sensitive;
+- shipping is free only when the Discounted subtotal is strictly above 50 €.
 
-### Derived values (recomputed each render)
-
-| Variable | Meaning |
-|----------|---------|
-| `t`      | Subtotal = Σ `price × q` |
-| `t2`     | Subtotal after discount = `t − t·d/100` |
-| `s`      | Shipping: `3.99 €`, free when `t2 > 50` or cart empty |
-| `sum`    | Grand total = `t2 + s` |
-
-### Actions
-
-- `change(id, x)`: changes the quantity by ±1. A line whose quantity would reach 0 is removed.
-- `remove(id)`: removes a line.
-- `apply()`: checks the promo code against hard-coded codes (`TARTU10` → 10 %, `EESTIAI` → 20 %). Any other code resets the discount and shows "Vigane kood".
+`App` keeps only view state: the text typed into the promo code input.
 
 ### UI structure
 
-Card titled "Ostukorv" containing: empty-cart message, one row per item (name, unit price × qty, −/+ buttons, "Eemalda"), promo code input with "Rakenda" button, and a summary (Vahesumma, Soodustus, Tarne, Kokku) followed by the hint "Tasuta tarne alates 50 €".
+Card titled "Ostukorv" containing: empty-cart message, one row per Cart line (name, Unit price × Quantity, −/+ buttons, "Eemalda"), promo code input with "Rakenda" button, and a summary (Vahesumma, Soodustus, Tarne, Kokku) followed by the hint "Tasuta tarne alates 50 €" (built from the threshold).
 
 ## Platform integration (UX Bolt)
 
@@ -88,10 +82,9 @@ Full rules are in [AGENTS.md](AGENTS.md).
 These are observations about the current code, not decisions.
 
 1. **Styling convention mismatch**: the project rules call for Tailwind classes, but `App.jsx` uses inline `style={{...}}` objects throughout. Tailwind is set up but unused.
-2. **Monolithic component**: state, business logic and markup all sit in `App.jsx`, and `src/components/` is empty. Natural pieces to extract: `CartItem`, `PromoCodeForm`, `CartSummary`, plus a pure pricing helper (e.g. `src/lib/pricing.js`) that can be tested on its own.
-3. **Free-shipping rule vs. copy**: the code makes shipping free when `t2 > 50` (strictly greater), but the text says "alates 50 €" ("from 50 €"). A total of exactly 50 € is charged shipping. The threshold also uses the *discounted* subtotal.
+2. **Markup in one component**: the logic is in the Cart module, but all markup is still in `App.jsx` and `src/components/` is empty. Possible view pieces: `CartLine`, `PromoCodeForm`, `CartSummary`.
+3. **Planned rule changes** (agreed, not yet done): free shipping at a Discounted subtotal of 50 € *or more* (today strictly above, while the copy says "alates 50 €"); a rejected promo code keeps the Applied promo code; codes match ignoring case and surrounding spaces; prices shown in Estonian format ("12,30 €").
 4. **Promo codes are client-side**: valid codes are visible in the JS bundle. This is acceptable for a prototype only.
 5. **No persistence**: the cart resets on reload. Store it in `localStorage` if the cart should survive a reload.
-6. **Code quality**: loose equality (`==`, `!=`), cryptic names (`t`, `t2`, `s`, `d`, `q`), manual `for` loops where `map`/`filter`/`reduce` would be clearer, and money computed in floating point (rounded only at display).
-7. **Accessibility**: the −/+ buttons have no accessible labels, the promo input has only a placeholder (no `<label>`), and the error message is not announced (`aria-live`).
-8. **Locale**: `index.html` has `lang="en"` and title "My prototype", while the UI is Estonian (`lang="et"` would be correct).
+6. **Accessibility**: the −/+ buttons have no accessible labels, the promo input has only a placeholder (no `<label>`), and the error message is not announced (`aria-live`).
+7. **Locale**: `index.html` has `lang="en"` and title "My prototype", while the UI is Estonian (`lang="et"` would be correct).

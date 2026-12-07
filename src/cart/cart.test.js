@@ -1,0 +1,142 @@
+import { describe, expect, test } from 'vitest'
+import { cartReducer, createCart, formatEuro, summarizeCart } from './cart.js'
+
+const book = { id: 1, name: 'Raamat: Puhas kood', unitPriceCents: 3250, quantity: 1 }
+const notebook = { id: 2, name: 'Märkmik', unitPriceCents: 690, quantity: 2 }
+const pencil = { id: 3, name: 'Pliiats', unitPriceCents: 120, quantity: 3 }
+
+function run(lines, ...actions) {
+  return summarizeCart(actions.reduce(cartReducer, createCart(lines)))
+}
+
+describe('Cart lines', () => {
+  test('Subtotal sums Unit price × Quantity', () => {
+    expect(run([book, notebook, pencil]).subtotalCents).toBe(3250 + 1380 + 360)
+  })
+
+  test('changing Quantity adds and subtracts', () => {
+    const summary = run([notebook], { type: 'changeQuantity', lineId: 2, delta: 1 })
+    expect(summary.lines[0].quantity).toBe(3)
+    expect(summary.subtotalCents).toBe(2070)
+  })
+
+  test('a Quantity reaching zero removes the Cart line', () => {
+    const summary = run([book, pencil], { type: 'changeQuantity', lineId: 1, delta: -1 })
+    expect(summary.lines.map(line => line.id)).toEqual([3])
+  })
+
+  test('removing a Cart line', () => {
+    const summary = run([book, notebook], { type: 'removeLine', lineId: 2 })
+    expect(summary.lines.map(line => line.id)).toEqual([1])
+  })
+
+  test('createCart does not share Cart lines with its caller', () => {
+    const lines = [{ ...book }]
+    run(lines, { type: 'changeQuantity', lineId: 1, delta: 1 })
+    expect(lines[0].quantity).toBe(1)
+  })
+})
+
+describe('Promo codes', () => {
+  test('TARTU10 gives 10 %', () => {
+    const summary = run([book], { type: 'applyPromoCode', code: 'TARTU10' })
+    expect(summary.discountPercent).toBe(10)
+    expect(summary.discountCents).toBe(325)
+    expect(summary.promoCodeRejected).toBe(false)
+  })
+
+  test('EESTIAI gives 20 %', () => {
+    expect(run([book], { type: 'applyPromoCode', code: 'EESTIAI' }).discountPercent).toBe(20)
+  })
+
+  test('a new valid Promo code replaces the Applied promo code', () => {
+    const summary = run(
+      [book],
+      { type: 'applyPromoCode', code: 'EESTIAI' },
+      { type: 'applyPromoCode', code: 'TARTU10' },
+    )
+    expect(summary.discountPercent).toBe(10)
+  })
+
+  test('an unknown code is rejected', () => {
+    const summary = run([book], { type: 'applyPromoCode', code: 'NOPE' })
+    expect(summary.promoCodeRejected).toBe(true)
+    expect(summary.discountPercent).toBe(0)
+  })
+
+  test('a rejected attempt removes the Applied promo code (current behaviour)', () => {
+    const summary = run(
+      [book],
+      { type: 'applyPromoCode', code: 'TARTU10' },
+      { type: 'applyPromoCode', code: 'NOPE' },
+    )
+    expect(summary.discountPercent).toBe(0)
+  })
+
+  test('matching is case-sensitive (current behaviour)', () => {
+    expect(run([book], { type: 'applyPromoCode', code: 'tartu10' }).promoCodeRejected).toBe(true)
+  })
+
+  test('the next valid attempt clears the rejection', () => {
+    const summary = run(
+      [book],
+      { type: 'applyPromoCode', code: 'NOPE' },
+      { type: 'applyPromoCode', code: 'TARTU10' },
+    )
+    expect(summary.promoCodeRejected).toBe(false)
+  })
+
+  test('Discount rounds to the nearest cent', () => {
+    const line = { id: 9, name: 'X', unitPriceCents: 1005, quantity: 1 }
+    expect(run([line], { type: 'applyPromoCode', code: 'TARTU10' }).discountCents).toBe(101)
+  })
+})
+
+describe('Shipping fee and Total', () => {
+  test('below the Free-shipping threshold the Shipping fee is charged', () => {
+    const summary = run([book])
+    expect(summary.isShippingFree).toBe(false)
+    expect(summary.shippingFeeCents).toBe(399)
+    expect(summary.totalCents).toBe(3250 + 399)
+  })
+
+  test('above the threshold shipping is free', () => {
+    const line = { id: 9, name: 'X', unitPriceCents: 5001, quantity: 1 }
+    const summary = run([line])
+    expect(summary.isShippingFree).toBe(true)
+    expect(summary.totalCents).toBe(5001)
+  })
+
+  test('exactly at the threshold the fee is still charged (current behaviour)', () => {
+    const line = { id: 9, name: 'X', unitPriceCents: 5000, quantity: 1 }
+    expect(run([line]).shippingFeeCents).toBe(399)
+  })
+
+  test('the threshold is measured on the Discounted subtotal', () => {
+    const line = { id: 9, name: 'X', unitPriceCents: 5500, quantity: 1 }
+    const summary = run([line], { type: 'applyPromoCode', code: 'EESTIAI' })
+    expect(summary.shippingFeeCents).toBe(399)
+    expect(summary.totalCents).toBe(4400 + 399)
+  })
+
+  test('an empty Cart has no Shipping fee and is not "free shipping"', () => {
+    const summary = run([book], { type: 'removeLine', lineId: 1 })
+    expect(summary.isEmpty).toBe(true)
+    expect(summary.shippingFeeCents).toBe(0)
+    expect(summary.isShippingFree).toBe(false)
+    expect(summary.totalCents).toBe(0)
+  })
+
+  test('the summary exposes the Free-shipping threshold', () => {
+    expect(run([book]).freeShippingThresholdCents).toBe(5000)
+  })
+})
+
+test('unknown actions throw', () => {
+  expect(() => cartReducer(createCart([]), { type: 'nope' })).toThrow('Unknown cart action')
+})
+
+test('formatEuro', () => {
+  expect(formatEuro(1230)).toBe('12.30 €')
+  expect(formatEuro(0)).toBe('0.00 €')
+})

@@ -6,15 +6,17 @@ Platform rules (UX Bolt hosting, shared database, scheduled tasks, publishing) a
 
 ## Commands
 
-- `npm run build`: the only correctness check (Vite production build). Run it after changes.
+- `npm run build`: Vite production build. Run it after every change.
+- `npm test`: Vitest, runs `src/cart/cart.test.js`. Run it after changing `src/cart/`.
 - `npm install <package>`: add a dependency.
 - Do **not** run `npm run dev`, `npm run preview` or any other server. UX Bolt already runs a hot-reloading dev server.
-- There are no tests and no linter.
+- There is no linter.
 
 ## Key facts
 
 - Vite + React 19 + Tailwind CSS v4, plain JSX (no TypeScript). Entry chain: `index.html` → `src/main.jsx` → `src/App.jsx`.
-- The whole app is a single-screen shopping cart ("Ostukorv", UI text in Estonian) in `src/App.jsx`. New components go in `src/components/`.
+- The app is a single-screen shopping cart ("Ostukorv", UI text in Estonian). Every cart rule (quantities, promo codes, discount, shipping, totals) lives in the React-free Cart module `src/cart/cart.js`; `src/App.jsx` only renders its summary and dispatches actions. Never compute money in JSX. New components go in `src/components/`.
+- Domain terms are defined in [GLOSSARY.md](GLOSSARY.md). Use them in code and docs.
 - Tailwind scanning is explicit: `src/index.css` uses `@import "tailwindcss" source(none)` with `@source` for `index.html` and `src/`. Class names outside those paths are not generated.
 - Style with Tailwind classes. The current `App.jsx` uses inline styles, which goes against this rule.
 - No backend. Per-visitor state goes in `localStorage`. Shared data goes in the UX Bolt database: declare tables in `db/schema.json` (not created yet) and call `/db/<project-id>/<table>`, where the project ID is this folder's name. Never remove or rename existing tables or columns.
